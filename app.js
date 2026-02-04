@@ -6,9 +6,11 @@
 const app = {
     data: {
         items: [],
+        history: [], // Suggestion Database
         currentTab: 'list', // 'list' or 'cart'
         settings: {
-            confirmModal: true
+            confirmModal: true,
+            theme: 'auto' // 'auto', 'light', 'dark'
         }
     },
     // Not saved in local storage, ephemeral state
@@ -17,10 +19,23 @@ const app = {
 
     init() {
         this.loadData();
+        this.updateSuggestions(); // Populate datalist
+        this.applyTheme(); // Apply saved or default theme
         this.render();
-        // Initialize settings checkbox
+
+        // Initialize settings UI
         const toggle = document.getElementById('setting-confirm-modal');
         if (toggle) toggle.checked = this.data.settings.confirmModal;
+
+        const themeSelect = document.getElementById('setting-theme');
+        if (themeSelect) themeSelect.value = this.data.settings.theme;
+
+        // Listen for system theme changes if auto
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+            if (this.data.settings.theme === 'auto') {
+                this.applyTheme();
+            }
+        });
     },
 
     loadData() {
@@ -35,6 +50,19 @@ const app = {
             ];
         }
 
+        const storedHistory = localStorage.getItem('shoppingHistory');
+        if (storedHistory) {
+            this.data.history = JSON.parse(storedHistory);
+        } else {
+            // Seed defaults for a better first experience
+            this.data.history = [
+                { name: 'leite integral', brand: 'Tirol', category: 'padaria', packaging: 'lt', price: 5.50 },
+                { name: 'arroz', brand: 'Tio João', category: 'cereais', packaging: 'pct', price: 28.90 },
+                { name: 'café', brand: 'Melitta', category: 'padaria', packaging: 'un', price: 16.00 },
+                { name: 'detergente', brand: 'Ypê', category: 'limpeza', packaging: 'un', price: 2.50 }
+            ];
+        }
+
         const storedSettings = localStorage.getItem('grocerySettings');
         if (storedSettings) {
             this.data.settings = JSON.parse(storedSettings);
@@ -43,6 +71,7 @@ const app = {
 
     saveData() {
         localStorage.setItem('shoppingList', JSON.stringify(this.data.items));
+        localStorage.setItem('shoppingHistory', JSON.stringify(this.data.history));
         localStorage.setItem('grocerySettings', JSON.stringify(this.data.settings));
         this.render();
     },
@@ -87,7 +116,7 @@ const app = {
             name: nameInput.value.trim(),
             brand: brandInput.value.trim(),
             category: categoryInput ? categoryInput.value : 'outros',
-            quantity: parseInt(qtyInput.value) || 1,
+            quantity: parseFloat(qtyInput.value) || 1,
             packaging: packInput.value,
             price: parseFloat(priceInput.value) || 0,
             // Preserve inCart/timestamp if editing, or set defaults for new
@@ -105,6 +134,9 @@ const app = {
             itemData.timestamp = Date.now();
             this.data.items.push(itemData);
         }
+
+        // Save to history for smart suggestions
+        this.addToHistory(itemData);
 
         this.saveData();
 
@@ -136,6 +168,79 @@ const app = {
                 this.saveData();
             }
         }
+    },
+
+    // --- Smart Suggestions ---
+
+    updateSuggestions() {
+        const datalist = document.getElementById('item-suggestions');
+        if (!datalist) return;
+
+        datalist.innerHTML = '';
+        // Sort by usage count if we had it, or just name
+        const sorted = [...this.data.history].sort((a, b) => a.name.localeCompare(b.name));
+
+        sorted.forEach(item => {
+            const option = document.createElement('option');
+            option.value = item.name; // Value shown
+            // Display price hint if available
+            if (item.price > 0) {
+                option.label = `R$ ${item.price.toFixed(2)}`;
+            }
+            datalist.appendChild(option);
+        });
+    },
+
+    checkSuggestion(value) {
+        if (!value) return;
+        const normalized = this.normalizeText(value);
+        const match = this.data.history.find(h => this.normalizeText(h.name) === normalized);
+
+        if (match) {
+            // Auto-fill fields if they are empty or default
+            const categoryInputs = document.querySelectorAll('input[name="category"]');
+            const catOption = document.querySelector(`.category-option input[value="${match.category}"]`);
+            if (catOption) {
+                this.selectCategory(catOption.closest('.category-option'), match.category);
+                catOption.checked = true;
+            }
+
+            const brandInput = document.getElementById('input-brand');
+            if (!brandInput.value && match.brand) brandInput.value = match.brand;
+
+            const priceInput = document.getElementById('input-price');
+            // Only overwrite price if empty
+            if (!priceInput.value && match.price) priceInput.value = match.price;
+
+            const packInput = document.getElementById('input-pack');
+            if (match.packaging) packInput.value = match.packaging;
+        }
+    },
+
+    addToHistory(item) {
+        // Remove existing entry for this name to update it (move to top/update price)
+        const normalizedName = this.normalizeText(item.name);
+        const existingIndex = this.data.history.findIndex(h => this.normalizeText(h.name) === normalizedName);
+
+        if (existingIndex > -1) {
+            this.data.history.splice(existingIndex, 1);
+        }
+
+        // Add new state to history
+        this.data.history.push({
+            name: item.name,
+            brand: item.brand,
+            category: item.category,
+            price: item.price,
+            packaging: item.packaging
+        });
+
+        // Limit history size to e.g. 50 items to keep it snappy
+        if (this.data.history.length > 50) {
+            this.data.history.shift(); // Remove oldest
+        }
+
+        this.updateSuggestions();
     },
 
     // --- Confirmation Modal Logic ---
@@ -180,8 +285,39 @@ const app = {
         // Feedback
         if (navigator.vibrate) navigator.vibrate(50);
 
+        // Update history with potentially new price
+        this.addToHistory(this.pendingItem);
+
         this.saveData();
         this.closeConfirmModal();
+    },
+
+    // --- Restart/Return All Modal Logic ---
+
+    returnAllToList() {
+        const cartItems = this.data.items.filter(i => i.inCart);
+        if (cartItems.length === 0) {
+            alert('O carrinho já está vazio!');
+            return;
+        }
+        document.getElementById('restart-modal').classList.add('open');
+    },
+
+    confirmReturnAll() {
+        this.data.items.forEach(item => {
+            if (item.inCart) {
+                item.inCart = false;
+            }
+        });
+
+        if (navigator.vibrate) navigator.vibrate(50);
+
+        this.saveData();
+        this.closeRestartModal();
+    },
+
+    closeRestartModal() {
+        document.getElementById('restart-modal').classList.remove('open');
     },
 
     // --- Delete Modal Logic ---
@@ -200,6 +336,7 @@ const app = {
             this.data.items = this.data.items.filter(i => i.id !== this.itemToDeleteId);
             this.saveData();
             this.closeDeleteModal();
+            this.closeModal(); // Also close the edit details modal if it's open
         }
     },
 
@@ -221,8 +358,33 @@ const app = {
     toggleSetting(key) {
         if (key === 'confirmModal') {
             this.data.settings.confirmModal = document.getElementById('setting-confirm-modal').checked;
+        } else if (key === 'theme') {
+            this.data.settings.theme = document.getElementById('setting-theme').value;
+            this.applyTheme();
         }
         this.saveData();
+    },
+
+    applyTheme() {
+        const theme = this.data.settings.theme;
+        let effectiveTheme = theme;
+
+        if (theme === 'auto') {
+            const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            effectiveTheme = systemDark ? 'dark' : 'light';
+        }
+
+        document.documentElement.setAttribute('data-theme', effectiveTheme);
+
+        // Optional: Update meta theme-color for mobile browsers
+        const color = effectiveTheme === 'dark' ? '#1E1E1E' : '#E65100'; // Surface or Primary
+        let meta = document.querySelector('meta[name="theme-color"]');
+        if (!meta) {
+            meta = document.createElement('meta');
+            meta.name = 'theme-color';
+            document.head.appendChild(meta);
+        }
+        meta.content = color;
     },
 
     shareList() {
@@ -252,6 +414,9 @@ const app = {
             'cereais': '🌾 Cereais & Grãos',
             'bebidas': '🥤 Bebidas',
             'higiene': '🧴 Higiene Pessoal',
+            'congelados': '❄️ Congelados',
+            'petshop': '🐾 Pet Shop',
+            'temperos': '🌶️ Temperos',
             'outros': '📦 Outros'
         };
 
@@ -276,10 +441,22 @@ const app = {
 
     adjustFormQty(delta) {
         const input = document.getElementById('input-qty');
-        let val = parseInt(input.value) || 1;
+        let val = parseFloat(input.value) || 1;
+
+        // If it's a small decimal (e.g. 0.5), we might want to increment by 0.1 or 0.5?
+        // For simplicity, let's keep +/- 1 for buttons, but allow manual decimal input.
+        // If user typed 0.5 and hits +, it goes to 1.5. Matches standard expectation.
+
         val += delta;
-        if (val < 1) val = 1;
-        input.value = val;
+
+        // Prevent negative or zero if that's the rule, though 0.5 is valid.
+        // Let's set a minimum of 0.001
+        if (val < 0.001) val = 1; // Reset to 1 if they go too low or crazy
+
+        // Clean up float precision artifacts if necessary (e.g. 1.00000002)
+        // input.value = Math.round(val * 1000) / 1000;
+        // But simply setting it should be fine for now:
+        input.value = parseFloat(val.toFixed(3)); // Max 3 decimals
     },
 
     // --- UI State ---
@@ -294,15 +471,32 @@ const app = {
         // Show/Hide Summary
         const summary = document.getElementById('cart-summary');
         const searchBar = document.getElementById('search-bar');
+        const fab = document.getElementById('main-fab');
 
         if (tabName === 'cart') {
             summary.style.display = 'flex';
             searchBar.style.display = 'none'; // Hide search in cart for cleaner look
-            document.querySelector('.fab').classList.add('with-footer');
+            fab.classList.add('with-footer');
+
+            // Change FAB to Restore Button
+            fab.setAttribute('aria-label', 'Voltar tudo para a lista');
+            fab.onclick = () => this.returnAllToList();
+            fab.innerHTML = `
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="white">
+                    <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z" />
+                </svg>`;
         } else {
             summary.style.display = 'none';
             searchBar.style.display = 'block';
-            document.querySelector('.fab').classList.remove('with-footer');
+            fab.classList.remove('with-footer');
+
+            // Change FAB back to Add Button
+            fab.setAttribute('aria-label', 'Adicionar Novo Item');
+            fab.onclick = () => this.openItemModal();
+            fab.innerHTML = `
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="white">
+                    <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+                </svg>`;
         }
 
         this.render();
@@ -322,11 +516,14 @@ const app = {
         const qtyInput = document.getElementById('input-qty');
         const packInput = document.getElementById('input-pack');
         const priceInput = document.getElementById('input-price');
+        const deleteBtn = document.getElementById('btn-delete-modal');
 
         if (item) {
+            this.editingItemId = item.id; // Store editing ID for delete
             // Edit Mode
             if (title) title.textContent = 'Editar Produto';
             if (btnSave) btnSave.textContent = 'Salvar Alterações';
+            if (deleteBtn) deleteBtn.style.display = 'block';
 
             idInput.value = item.id;
             nameInput.value = item.name;
@@ -343,9 +540,11 @@ const app = {
                 catEl.closest('label').classList.add('selected');
             }
         } else {
+            this.editingItemId = null;
             // Add Mode
             if (title) title.textContent = 'Adicionar Produto';
             if (btnSave) btnSave.textContent = 'Adicionar à Lista';
+            if (deleteBtn) deleteBtn.style.display = 'none';
 
             document.getElementById('add-item-form').reset();
             idInput.value = '';
@@ -363,8 +562,15 @@ const app = {
         setTimeout(() => nameInput.focus(), 300);
     },
 
+    deleteItemFromModal() {
+        if (this.editingItemId) {
+            this.deleteItem(this.editingItemId);
+        }
+    },
+
     closeModal() {
         document.getElementById('add-modal').classList.remove('open');
+        this.editingItemId = null;
     },
 
     selectCategory(element, value) {
@@ -468,6 +674,9 @@ const app = {
             'cereais': '🌾 Cereais & Grãos',
             'bebidas': '🥤 Bebidas',
             'higiene': '🧴 Higiene Pessoal',
+            'congelados': '❄️ Congelados',
+            'petshop': '🐾 Pet Shop',
+            'temperos': '🌶️ Temperos',
             'outros': '📦 Outros'
         };
 
@@ -533,49 +742,46 @@ const app = {
                     ? `R$ ${(item.price * item.quantity).toFixed(2).replace('.', ',')}`
                     : '';
 
-                // Edit button (Pencil)
-                let editAction = `app.openItemModal(app.data.items.find(i => i.id === '${item.id}'))`;
-                if (item.inCart) {
-                    editAction = `app.openConfirmModal(app.data.items.find(i => i.id === '${item.id}'))`;
-                }
-
-                const editBtn = `
-                    <button class="btn-icon" style="color: var(--color-primary);" aria-label="Editar item" onclick="${editAction}">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
-                        </svg>
-                    </button>
-                `;
-
-                // Delete button - Only if NOT in cart
-                const deleteBtn = !item.inCart ? `
-                    <button class="btn-icon btn-delete" aria-label="Remover item" onclick="app.deleteItem('${item.id}')">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
-                        </svg>
-                    </button>
-                ` : '';
+                // Edit action (now click/swipe on details)
 
                 card.innerHTML = `
                     <button class="checkbox-large" aria-label="${item.inCart ? 'Desmarcar' : 'Marcar'} ${item.name}" onclick="app.toggleCheck('${item.id}')"></button>
                     
-                    <div class="item-details">
+                    <div class="item-details" onclick="app.openEdit('${item.id}')">
                         <div class="item-name">${item.name}</div>
                         <div class="item-meta">
-                            ${item.quantity}${item.packaging} ${item.brand ? '• ' + item.brand : ''}
+                            ${(item.quantity + '').replace('.', ',')}${item.packaging} ${item.brand ? '• ' + item.brand : ''}
                         </div>
                     </div>
 
                     <div class="item-actions">
                         ${priceDisplay ? `<div class="item-price">${priceDisplay}</div>` : ''}
-                        ${editBtn}
-                        ${deleteBtn}
+                        <button class="btn-icon btn-menu" aria-label="Opções" onclick="app.openEdit('${item.id}')">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
+                            </svg>
+                        </button>
                     </div>
                 `;
                 container.appendChild(card);
             });
         });
-    }
+    },
+
+    // Helper for Edit click
+    openEdit(id) {
+        // Ensure strictly string comparison to avoid type issues
+        const item = this.data.items.find(i => String(i.id) === String(id));
+        if (!item) return;
+
+        if (item.inCart) {
+            this.openConfirmModal(item);
+        } else {
+            this.openItemModal(item);
+        }
+    },
+
+    // Swipe Logic Removed
 };
 
 // Initialize

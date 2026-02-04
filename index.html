@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Minha Lista de Mercado</title>
+    <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -74,12 +75,19 @@
         </main>
 
         <div class="cart-summary" id="cart-summary" style="display: none;">
-            <span>Carrinho: <span id="cart-count">0</span> itens</span>
-            <span>R$ <span id="cart-total">0.00</span></span>
+            <div class="summary-left">
+                <span id="cart-count" style="font-weight: bold; font-size: 20px;">0</span> itens
+            </div>
+            <div class="summary-right">
+                <span style="font-size: 14px; display: block; text-align: right; opacity: 0.8;">Total Estimado</span>
+                <div style="font-size: 24px; font-weight: bold; color: var(--color-primary-light);">
+                    R$ <span id="cart-total">0.00</span>
+                </div>
+            </div>
         </div>
 
         <!-- Floating Action Button to Add Item -->
-        <button class="fab btn-icon" aria-label="Adicionar Novo Item" onclick="app.openItemModal()">
+        <button id="main-fab" class="fab btn-icon" aria-label="Adicionar Novo Item" onclick="app.openItemModal()">
             <svg width="32" height="32" viewBox="0 0 24 24" fill="white">
                 <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
             </svg>
@@ -100,8 +108,9 @@
 
                     <div class="form-group">
                         <label class="form-label" for="input-name">O que você precisa comprar?</label>
-                        <input type="text" id="input-name" class="form-input" placeholder="Ex: Leite, Arroz..."
-                            required>
+                        <input type="text" id="input-name" class="form-input" placeholder="Ex: Leite, Arroz..." required
+                            list="item-suggestions" oninput="app.checkSuggestion(this.value)">
+                        <datalist id="item-suggestions"></datalist>
                     </div>
 
                     <div class="form-group">
@@ -152,6 +161,21 @@
                                 <small>Higiene</small>
                                 <input type="radio" name="category" value="higiene">
                             </label>
+                            <label class="category-option" onclick="app.selectCategory(this, 'congelados')">
+                                <span class="category-icon">❄️</span>
+                                <small>Congelados</small>
+                                <input type="radio" name="category" value="congelados">
+                            </label>
+                            <label class="category-option" onclick="app.selectCategory(this, 'petshop')">
+                                <span class="category-icon">🐾</span>
+                                <small>Pet Shop</small>
+                                <input type="radio" name="category" value="petshop">
+                            </label>
+                            <label class="category-option" onclick="app.selectCategory(this, 'temperos')">
+                                <span class="category-icon">🌶️</span>
+                                <small>Temperos</small>
+                                <input type="radio" name="category" value="temperos">
+                            </label>
                             <label class="category-option" onclick="app.selectCategory(this, 'outros')">
                                 <span class="category-icon">📦</span>
                                 <small>Outros</small>
@@ -165,8 +189,8 @@
                             <label class="form-label">Quantidade</label>
                             <div class="quantity-control">
                                 <button type="button" class="qty-btn" onclick="app.adjustFormQty(-1)">-</button>
-                                <input type="number" id="input-qty" value="1" min="1" class="form-input"
-                                    style="text-align:center; font-weight:bold;">
+                                <input type="number" id="input-qty" value="1" min="0.001" step="0.001"
+                                    class="form-input" style="text-align:center; font-weight:bold; width: 80px;">
                                 <button type="button" class="qty-btn" onclick="app.adjustFormQty(1)">+</button>
                             </div>
                         </div>
@@ -192,6 +216,12 @@
                         id="btn-save-item">
                         Adicionar à Lista
                     </button>
+
+                    <button type="button" id="btn-delete-modal" class="btn-primary"
+                        style="width: 100%; margin-top: 10px; background-color: var(--color-error); display: none;"
+                        onclick="app.deleteItemFromModal()">
+                        Excluir Item
+                    </button>
                 </form>
             </div>
         </div>
@@ -210,7 +240,7 @@
                     <div style="display: flex; gap: 16px; margin-bottom: 20px;">
                         <div style="flex: 1;">
                             <label class="form-label">Qtd</label>
-                            <input type="number" id="confirm-qty" class="form-input"
+                            <input type="number" id="confirm-qty" class="form-input" step="0.001"
                                 style="text-align: center; font-size: 20px;">
                         </div>
                         <div style="flex: 2;">
@@ -250,6 +280,27 @@
         </div>
     </div>
 
+    <!-- Restart Confirmation Modal -->
+    <div class="modal-overlay" id="restart-modal">
+        <div class="modal-content">
+            <h2
+                style="margin-bottom: 20px; font-size: 22px; color: var(--color-primary-dark); padding: 24px 24px 0 24px;">
+                Reiniciar Lista?</h2>
+            <div class="modal-body">
+                <p style="font-size: 18px; margin-bottom: 20px;">Deseja mover todos os itens do carrinho de volta para a
+                    lista de compras?</p>
+
+                <div style="display: flex; gap: 10px;">
+                    <button type="button" class="btn-primary"
+                        style="flex: 1; background-color: var(--color-text-secondary);"
+                        onclick="app.closeRestartModal()">Cancelar</button>
+                    <button type="button" class="btn-primary" style="flex: 1; background-color: var(--color-primary);"
+                        onclick="app.confirmReturnAll()">Sim, Mover</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Settings Modal -->
     <div class="modal-overlay" id="settings-modal">
         <div class="modal-content">
@@ -260,7 +311,7 @@
 
             <div class="modal-body">
                 <div
-                    style="background: white; padding: 16px; border-radius: 8px; border: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
+                    style="background: var(--color-surface); padding: 16px; border-radius: 8px; border: 1px solid var(--color-border); display: flex; justify-content: space-between; align-items: center;">
                     <div>
                         <strong style="display: block; font-size: 18px;">Confirmar Compra</strong>
                         <span style="color: #666;">Mostrar tela de preço/qtd ao marcar item</span>
@@ -273,6 +324,22 @@
                     </div>
                 </div>
 
+                <div
+                    style="background: var(--color-surface); padding: 16px; border-radius: 8px; border: 1px solid var(--color-border); display: flex; justify-content: space-between; align-items: center; margin-top: 16px;">
+                    <div>
+                        <strong style="display: block; font-size: 18px; color: var(--color-text-main);">Tema</strong>
+                        <span style="color: var(--color-text-secondary);">Escolha a aparência</span>
+                    </div>
+                    <div>
+                        <select id="setting-theme" class="form-select" onchange="app.toggleSetting('theme')"
+                            style="width: auto; padding: 8px;">
+                            <option value="auto">Auto 📱</option>
+                            <option value="light">Claro ☀️</option>
+                            <option value="dark">Escuro 🌙&#xFE0E;</option>
+                        </select>
+                    </div>
+                </div>
+
                 <p style="margin-top: 20px; color: #999; text-align: center; font-size: 14px;">Versão Protótipo Web 1.4
                 </p>
             </div>
@@ -280,6 +347,15 @@
     </div>
 
     <script src="app.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js')
+                    .then(registration => console.log('SW Registered: ', registration.scope))
+                    .catch(err => console.log('SW Registration Failed: ', err));
+            });
+        }
+    </script>
 </body>
 
 </html>

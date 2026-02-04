@@ -1,0 +1,16 @@
+{
+    "name": "Minha Lista de Compras",
+    "short_name": "Minha Lista",
+    "start_url": "./index.html",
+    "display": "standalone",
+    "background_color": "#121212",
+    "theme_color": "#FF9800",
+    "description": "Lista de compras simples e offline.",
+    "icons": [
+        {
+            "src": "icon.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}

@@ -36,6 +36,34 @@
     /* Shadows */
     --shadow-card: 0 4px 6px rgba(0, 0, 0, 0.1);
     --shadow-fab: 0 6px 16px rgba(230, 81, 0, 0.4);
+
+    /* Semantic Colors */
+    --color-highlight: #FFF3E0;
+    --color-button-secondary: #EEEEEE;
+    --color-input-text: #212121;
+    --color-footer-bg: #212121;
+}
+
+[data-theme="dark"] {
+    --color-background: #121212;
+    --color-surface: #1E1E1E;
+    --color-text-main: #E0E0E0;
+    --color-text-secondary: #B0BEC5;
+    --color-border: #333333;
+
+    /* Adjust primaries for dark mode if needed */
+    --color-primary: #FF9800;
+    /* Lighter orange for better visibility */
+    --color-primary-dark: #E65100;
+    --color-primary-light: #FFB74D;
+
+    --shadow-card: 0 4px 6px rgba(0, 0, 0, 0.3);
+
+    /* Semantic Colors Dark */
+    --color-highlight: rgba(255, 152, 0, 0.2);
+    --color-button-secondary: #333333;
+    --color-input-text: #E0E0E0;
+    --color-footer-bg: #1E1E1E;
 }
 
 * {
@@ -258,18 +286,7 @@ header .btn-icon:hover {
     gap: var(--spacing-sm);
 }
 
-.category-title::before {
-    content: '▼';
-    display: inline-block;
-    font-size: 14px;
-    transition: transform 0.2s ease;
-    margin-right: 4px;
-}
 
-/* When collapsed, rotate the arrow to point right */
-.category-group.collapsed .category-title::before {
-    transform: rotate(-90deg);
-}
 
 .category-count {
     background: #E0E0E0;
@@ -290,6 +307,21 @@ header .btn-icon:hover {
     /* Badge pill shape */
     transition: background-color 0.2s;
     letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.category-toggle-btn::after {
+    content: '▼';
+    font-size: 10px;
+    transition: transform 0.2s ease;
+    display: inline-block;
+}
+
+/* When collapsed (Showing "Mostrar"), point Right */
+.category-group.collapsed .category-toggle-btn::after {
+    transform: rotate(-90deg);
 }
 
 .category-toggle-btn.btn-show {
@@ -303,7 +335,7 @@ header .btn-icon:hover {
 }
 
 .category-toggle-btn.btn-hide {
-    background-color: #FFF3E0;
+    background-color: var(--color-highlight);
     /* Light Orange */
     color: var(--color-primary-dark);
 }
@@ -358,13 +390,31 @@ header .btn-icon:hover {
     border-left-color: #E91E63;
 }
 
+.item-card.category-congelados {
+    border-left-color: #00BCD4;
+    /* Cyan */
+}
+
+.item-card.category-petshop {
+    border-left-color: #795548;
+    /* Brown */
+}
+
+.item-card.category-temperos {
+    border-left-color: #FF5722;
+    /* Deep Orange */
+}
+
 .item-card.category-outros {
     border-left-color: #9E9E9E;
 }
 
+
+
 .item-details {
     flex: 1;
-    padding-left: var(--spacing-md);
+    padding-left: 8px;
+    /* Reduced from spacing-md to bring closer to checkbox */
 }
 
 .item-name {
@@ -382,6 +432,9 @@ header .btn-icon:hover {
 .item-price {
     font-weight: bold;
     color: var(--color-primary-dark);
+    text-align: right;
+    font-size: 24px;
+    /* Even larger */
 }
 
 /* Checkbox specific for this app */
@@ -410,15 +463,51 @@ header .btn-icon:hover {
 }
 
 /* Actions */
+/* Actions */
 .item-actions {
     display: flex;
+    flex-direction: row;
+    /* Side by side */
     align-items: center;
-    gap: var(--spacing-md);
+    gap: 0px;
+    /* Minimal gap */
+}
+
+.btn-menu {
+    color: var(--color-text-secondary);
+    background: transparent;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: -12px;
+    /* Pull to edge */
+    margin-left: -4px;
+    /* Pull closer to text */
+    z-index: 10;
+    /* Ensure it's on top */
+    cursor: pointer;
+}
+
+.btn-menu svg {
+    pointer-events: none;
+    /* Let clicks pass to button */
+}
+
+
+.btn-menu:active {
+    background-color: rgba(0, 0, 0, 0.05);
 }
 
 .btn-delete {
     color: var(--color-error);
     background: #FFF0F0;
+}
+
+#btn-save-item {
+    background-color: var(--color-success);
 }
 
 /* FAB */
@@ -538,6 +627,7 @@ header .btn-icon:hover {
     border: 2px solid var(--color-border);
     border-radius: var(--radius-sm);
     background: var(--color-background);
+    color: var(--color-input-text);
 }
 
 .form-input:focus,
@@ -556,7 +646,7 @@ header .btn-icon:hover {
 .qty-btn {
     width: 48px;
     height: 48px;
-    background: #EEEEEE;
+    background: var(--color-button-secondary);
     border-radius: 8px;
     font-size: 24px;
     font-weight: bold;
@@ -588,7 +678,7 @@ header .btn-icon:hover {
 
 .category-option.selected {
     border-color: var(--color-primary);
-    background-color: #FFF3E0;
+    background-color: var(--color-highlight);
     font-weight: bold;
 }
 
@@ -599,14 +689,36 @@ header .btn-icon:hover {
 
 /* Footer Summary */
 .cart-summary {
-    background: var(--color-text-main);
+    background: var(--color-footer-bg);
     color: white;
-    padding: var(--spacing-md) var(--spacing-lg);
+    padding: var(--spacing-sm) var(--spacing-lg);
     position: sticky;
     bottom: 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: var(--font-size-large);
-    font-weight: bold;
+    box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.1);
+    z-index: 80;
+}
+
+
+
+.btn-restart {
+    background-color: rgba(255, 255, 255, 0.15);
+    color: white;
+    border-radius: 50%;
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s;
+}
+
+.btn-restart:hover {
+    background-color: rgba(255, 255, 255, 0.3);
+}
+
+.btn-restart:active {
+    transform: scale(0.95);
 }
