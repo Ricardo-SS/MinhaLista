@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Minha Lista de Mercado</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="app-container">
+        <header>
+            <h1>🛒 Minha Lista</h1>
+            <div style="display: flex; gap: 8px;">
+                <button class="btn-icon" aria-label="Compartilhar no WhatsApp" onclick="app.shareList()">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="white">
+                        <path
+                            d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z" />
+                    </svg>
+                </button>
+                <button class="btn-icon" aria-label="Configurações" onclick="app.openSettings()">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="white">
+                        <path
+                            d="M19.43 12.98c.04-.32.07-.64.07-.98 0-.34-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98 0 .33.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" id="tab-list" onclick="app.switchTab('list')">
+                <span style="font-size: 24px;">📝</span>
+                <span>A Comprar</span>
+            </button>
+            <button class="tab" id="tab-cart" onclick="app.switchTab('cart')">
+                <span id="cart-icon-container" class="tab-icon-container">
+                    <!-- Default: Empty Cart SVG -->
+                    <svg width="32" height="32" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Back Wheels -->
+                        <circle cx="30" cy="90" r="7" fill="#333" />
+                        <circle cx="80" cy="90" r="7" fill="#333" />
+                        <!-- Frame -->
+                        <path d="M70 90H40L30 50H20" stroke="#78909C" stroke-width="6" stroke-linecap="round"
+                            stroke-linejoin="round" />
+                        <path d="M25 50L35 90" stroke="#78909C" stroke-width="4" stroke-linecap="round" />
+                        <!-- Basket -->
+                        <path d="M30 50L35 80H85L95 50H30Z" fill="#B0BEC5" fill-opacity="0.3" stroke="#546E7A"
+                            stroke-width="3" stroke-linejoin="round" />
+                        <!-- Grid Lines Vertical -->
+                        <path d="M45 50L48 80M60 50L61 80M75 50L74 80" stroke="#546E7A" stroke-width="2" />
+                        <!-- Grid Lines Horizontal -->
+                        <path d="M32 60H92M34 70H88" stroke="#546E7A" stroke-width="2" />
+                        <!-- Handle (Shrunk) -->
+                        <path d="M20 50L13 36H8" stroke="#78909C" stroke-width="6" stroke-linecap="round" />
+                        <path d="M8 36H16" stroke="#37474F" stroke-width="6" stroke-linecap="round" />
+                    </svg>
+                </span>
+                <span>No Carrinho</span>
+            </button>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="search-container" id="search-bar">
+            <input type="text" class="search-input" placeholder="Buscar item..." oninput="app.updateSearch(this.value)">
+        </div>
+
+        <main class="list-container" id="main-content">
+            <!-- Javascript will inject content here -->
+            <div class="empty-state">
+                <p>Carregando sua lista...</p>
+            </div>
+        </main>
+
+        <div class="cart-summary" id="cart-summary" style="display: none;">
+            <span>Carrinho: <span id="cart-count">0</span> itens</span>
+            <span>R$ <span id="cart-total">0.00</span></span>
+        </div>
+
+        <!-- Floating Action Button to Add Item -->
+        <button class="fab btn-icon" aria-label="Adicionar Novo Item" onclick="app.openItemModal()">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="white">
+                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+            </svg>
+        </button>
+    </div>
+
+    <!-- Add Item Modal -->
+    <div class="modal-overlay" id="add-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 style="font-size: 24px; color: var(--color-primary-dark);" id="modal-title">Adicionar Produto</h2>
+                <button class="btn-icon btn-close" onclick="app.closeModal()">✕</button>
+            </div>
+
+            <div class="modal-body">
+                <form id="add-item-form" onsubmit="event.preventDefault(); app.addItem();">
+                    <input type="hidden" id="input-id"> <!-- Hidden ID for Editing -->
+
+                    <div class="form-group">
+                        <label class="form-label" for="input-name">O que você precisa comprar?</label>
+                        <input type="text" id="input-name" class="form-input" placeholder="Ex: Leite, Arroz..."
+                            required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="input-brand">Marca (Opcional)</label>
+                        <input type="text" id="input-brand" class="form-input" placeholder="Ex: Piracanjuba">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Categoria</label>
+                        <div class="category-grid">
+                            <label class="category-option selected" onclick="app.selectCategory(this, 'frutas')">
+                                <span class="category-icon">🍎</span>
+                                <small>Frutas</small>
+                                <input type="radio" name="category" value="frutas" checked>
+                            </label>
+                            <label class="category-option" onclick="app.selectCategory(this, 'legumes')">
+                                <span class="category-icon">🥦</span>
+                                <small>Legumes</small>
+                                <input type="radio" name="category" value="legumes">
+                            </label>
+                            <label class="category-option" onclick="app.selectCategory(this, 'carnes')">
+                                <span class="category-icon">🥩</span>
+                                <small>Carnes</small>
+                                <input type="radio" name="category" value="carnes">
+                            </label>
+                            <label class="category-option" onclick="app.selectCategory(this, 'padaria')">
+                                <span class="category-icon">🍞</span>
+                                <small>Padaria</small>
+                                <input type="radio" name="category" value="padaria">
+                            </label>
+                            <label class="category-option" onclick="app.selectCategory(this, 'limpeza')">
+                                <span class="category-icon">🧹</span>
+                                <small>Limpeza</small>
+                                <input type="radio" name="category" value="limpeza">
+                            </label>
+                            <label class="category-option" onclick="app.selectCategory(this, 'cereais')">
+                                <span class="category-icon">🌾</span>
+                                <small>Cereais</small>
+                                <input type="radio" name="category" value="cereais">
+                            </label>
+                            <label class="category-option" onclick="app.selectCategory(this, 'bebidas')">
+                                <span class="category-icon">🥤</span>
+                                <small>Bebidas</small>
+                                <input type="radio" name="category" value="bebidas">
+                            </label>
+                            <label class="category-option" onclick="app.selectCategory(this, 'higiene')">
+                                <span class="category-icon">🧴</span>
+                                <small>Higiene</small>
+                                <input type="radio" name="category" value="higiene">
+                            </label>
+                            <label class="category-option" onclick="app.selectCategory(this, 'outros')">
+                                <span class="category-icon">📦</span>
+                                <small>Outros</small>
+                                <input type="radio" name="category" value="outros">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 16px;">
+                        <div class="form-group" style="flex: 1;">
+                            <label class="form-label">Quantidade</label>
+                            <div class="quantity-control">
+                                <button type="button" class="qty-btn" onclick="app.adjustFormQty(-1)">-</button>
+                                <input type="number" id="input-qty" value="1" min="1" class="form-input"
+                                    style="text-align:center; font-weight:bold;">
+                                <button type="button" class="qty-btn" onclick="app.adjustFormQty(1)">+</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="flex: 1;">
+                            <label class="form-label">Qtd Tipo</label>
+                            <select id="input-pack" class="form-select">
+                                <option value="un">Unid.</option>
+                                <option value="kg">Kg</option>
+                                <option value="lt">Litro</option>
+                                <option value="cx">Caixa</option>
+                                <option value="pct">Pacote</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Preço Estimado (R$)</label>
+                        <input type="number" id="input-price" class="form-input" placeholder="0.00" step="0.01">
+                    </div>
+
+                    <button type="submit" class="btn-primary btn-large" style="width: 100%; margin-top: 10px;"
+                        id="btn-save-item">
+                        Adicionar à Lista
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm/Edit Modal -->
+    <div class="modal-overlay" id="confirm-modal">
+        <div class="modal-content">
+            <h2 style="margin-bottom: 20px; font-size: 22px; padding: 24px 24px 0 24px;">Confirmar Compra</h2>
+            <div class="modal-body">
+                <p id="confirm-item-name"
+                    style="font-size: 18px; font-weight: bold; margin-bottom: 15px; color: var(--color-primary-dark);">
+                </p>
+
+                <form onsubmit="event.preventDefault(); app.confirmCheck();">
+                    <div style="display: flex; gap: 16px; margin-bottom: 20px;">
+                        <div style="flex: 1;">
+                            <label class="form-label">Qtd</label>
+                            <input type="number" id="confirm-qty" class="form-input"
+                                style="text-align: center; font-size: 20px;">
+                        </div>
+                        <div style="flex: 2;">
+                            <label class="form-label">Preço Real (R$)</label>
+                            <input type="number" id="confirm-price" class="form-input" step="0.01"
+                                style="font-size: 20px;">
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 10px;">
+                        <button type="button" class="btn-primary" style="flex: 1; background-color: var(--color-error);"
+                            onclick="app.closeConfirmModal()">Cancelar</button>
+                        <button type="submit" class="btn-primary"
+                            style="flex: 1; background-color: var(--color-success);">✔ Confirmar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal-overlay" id="delete-modal">
+        <div class="modal-content">
+            <h2 style="margin-bottom: 20px; font-size: 22px; color: var(--color-error); padding: 24px 24px 0 24px;">
+                Excluir Item?</h2>
+            <div class="modal-body">
+                <p style="font-size: 18px; margin-bottom: 20px;">Deseja realmente remover <strong
+                        id="delete-item-name"></strong> da lista?</p>
+
+                <div style="display: flex; gap: 10px;">
+                    <button type="button" class="btn-primary" style="flex: 1; background-color: var(--color-error);"
+                        onclick="app.confirmDelete()">Sim, Excluir</button>
+                    <button type="button" class="btn-primary" style="flex: 1; background-color: var(--color-success);"
+                        onclick="app.closeDeleteModal()">Manter</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settings-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 style="font-size: 22px;">Configurações</h2>
+                <button class="btn-icon btn-close" onclick="app.closeSettings()">✕</button>
+            </div>
+
+            <div class="modal-body">
+                <div
+                    style="background: white; padding: 16px; border-radius: 8px; border: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <strong style="display: block; font-size: 18px;">Confirmar Compra</strong>
+                        <span style="color: #666;">Mostrar tela de preço/qtd ao marcar item</span>
+                    </div>
+                    <div style="position: relative; display: inline-block; width: 60px; height: 34px;">
+                        <label id="toggle-confirm" style="cursor: pointer;">
+                            <input type="checkbox" id="setting-confirm-modal"
+                                onchange="app.toggleSetting('confirmModal')" style="width: 100%; height: 100%;">
+                        </label>
+                    </div>
+                </div>
+
+                <p style="margin-top: 20px; color: #999; text-align: center; font-size: 14px;">Versão Protótipo Web 1.4
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
